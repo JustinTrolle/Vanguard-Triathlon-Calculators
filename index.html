@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VE Training">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Vanguard Endurance Training Calculator</title>
+
+<!-- Inline Web App Manifest (base64 data URI) -->
+<link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlZhbmd1YXJkIEVuZHVyYW5jZSBUcmFpbmluZyBDYWxjdWxhdG9yIiwKICAic2hvcnRfbmFtZSI6ICJWRSBUcmFpbmluZyIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGQxMTE3IiwKICAidGhlbWVfY29sb3IiOiAiIzBkMTExNyIsCiAgIm9yaWVudGF0aW9uIjogInBvcnRyYWl0Igp9">
+
+<!-- Inline SVG favicon as data URI -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230d1117'/><text x='50' y='68' text-anchor='middle' font-size='50'>🏃</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230d1117'/><text x='50' y='68' text-anchor='middle' font-size='50'>🏃</text></svg>">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body, #app { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117; color: #e6edf3;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  .header { padding: 20px 16px 12px; text-align: center; border-bottom: 1px solid #30363d; }
+  .header-brand { font-size: 10px; text-transform: uppercase; letter-spacing: 3px; color: #f97316; font-weight: 700; margin-bottom: 2px; }
+  .header-title { font-size: 20px; font-weight: 700; }
+
+  .tab-nav { display: flex; overflow-x: auto; border-bottom: 1px solid #30363d; background: #080b10; padding: 0 4px; }
+  .tab-btn {
+    flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+    padding: 10px 12px 8px; border: none; cursor: pointer; background: transparent;
+    border-bottom: 2px solid transparent; color: #8b949e; transition: all 0.2s; min-width: 48px;
+  }
+  .tab-btn.active { border-bottom-color: #f97316; color: #f97316; }
+  .tab-btn .icon { font-size: 18px; margin-bottom: 2px; }
+  .tab-btn .label { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
+
+  .content { flex: 1; padding: 16px; overflow-y: auto; }
+  .footer { text-align: center; padding: 12px 16px; border-top: 1px solid #30363d; font-size: 10px; color: #484f58; }
+
+  /* Form elements */
+  .field { margin-bottom: 12px; }
+  .field-label { display: block; font-size: 11px; color: #8b949e; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .field-row { display: flex; align-items: center; gap: 6px; }
+  .input {
+    flex: 1; background: #080b10; border: 1px solid #30363d; border-radius: 8px;
+    padding: 10px 12px; color: #e6edf3; font-size: 16px; outline: none; width: 100%;
+  }
+  .input:focus { border-color: #f97316; }
+  .unit { color: #8b949e; font-size: 12px; min-width: 40px; }
+  .pace-input { width: 60px; text-align: center; }
+  .pace-sep { color: #8b949e; font-size: 18px; }
+
+  .toggle { display: flex; background: #080b10; border-radius: 8px; padding: 3px; margin-bottom: 12px; border: 1px solid #30363d; }
+  .toggle-btn {
+    flex: 1; padding: 8px 12px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 12px; font-weight: 600; transition: all 0.2s; background: transparent; color: #8b949e;
+  }
+  .toggle-btn.active { background: #f97316; color: #fff; }
+
+  .section-title { font-size: 14px; color: #f97316; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+
+  .zone-table { border-radius: 10px; overflow: hidden; border: 1px solid #30363d; margin-top: 12px; }
+  .zone-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+  .zone-row:not(:last-child) { border-bottom: 1px solid #30363d; }
+  .zone-row:nth-child(odd) { background: #161b22; }
+  .zone-row:nth-child(even) { background: #080b10; }
+  .zone-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+  .zone-name { font-size: 13px; font-weight: 500; }
+  .zone-range { font-size: 14px; color: #06b6d4; font-family: monospace; font-weight: 600; }
+
+  .stat-card { text-align: center; padding: 16px; border-radius: 10px; }
+  .stat-label { font-size: 11px; color: #8b949e; text-transform: uppercase; margin-bottom: 4px; }
+  .stat-value { font-size: 26px; font-weight: 700; font-family: monospace; }
+  .stat-unit { font-size: 11px; color: #8b949e; }
+  .stat-orange { background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.2); }
+  .stat-orange .stat-value { color: #f97316; }
+  .stat-teal { background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); }
+  .stat-teal .stat-value { color: #06b6d4; }
+
+  .note { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 12px; color: #8b949e; line-height: 1.5; }
+  .note-dark { background: #080b10; }
+  .note-glow { background: rgba(249,115,22,0.15); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .metric-card { padding: 14px; background: #161b22; border-radius: 10px; border: 1px solid #30363d; text-align: center; }
+  .metric-label { font-size: 10px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 700; font-family: monospace; }
+  .metric-unit { font-size: 10px; color: #8b949e; }
+  .metric-good .metric-value { color: #3fb950; }
+  .metric-warn .metric-value { color: #d29922; }
+  .metric-default .metric-value { color: #f97316; }
+
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .pill {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid #30363d;
+    background: transparent; color: #8b949e; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { border-color: #f97316; background: #f97316; color: #fff; }
+
+  .time-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .time-input { width: 55px; text-align: center; }
+
+  .pred-table { border-radius: 10px; overflow: hidden; border: 1px solid #30363d; }
+  .pred-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+  .pred-row:not(:last-child) { border-bottom: 1px solid #30363d; }
+  .pred-row:nth-child(odd) { background: #161b22; }
+  .pred-row:nth-child(even) { background: #080b10; }
+  .pred-name { font-size: 13px; font-weight: 500; }
+  .pred-time { font-size: 14px; color: #06b6d4; font-family: monospace; font-weight: 600; }
+  .pred-pace { font-size: 11px; color: #8b949e; }
+
+  /* iOS safe areas */
+  @supports (padding-top: env(safe-area-inset-top)) {
+    .header { padding-top: calc(20px + env(safe-area-inset-top)); }
+    .footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ============================================================
+// Vanguard Endurance Training Calculator — Standalone Version
+// ============================================================
+const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+const el = (tag, attrs = {}, ...children) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'className') e.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+    else if (c) e.appendChild(c);
+  }
+  return e;
+};
+
+const state = { tab: 'run' };
+const tabState = {
+  run: { threshMin: '', threshSec: '', system: '5zone' },
+  bike: { ftp: '', system: 'coggan' },
+  swim: { tMin: '', tSec: '', dist: '100' },
+  hr: { method: 'lthr', hr: '', age: '' },
+  lt: { testType: 'field', t30Min: '', t30Sec: '', t20Min: '', t20Sec: '', avgHR: '' },
+  race: { dist: '5k', hours: '', mins: '', secs: '' },
+  bio: { height: '', heightUnit: 'in', strideLen: '', cadence: '', gct: '', flightTime: '' },
+};
+
+const TABS = [
+  { id: 'run', label: 'Run', icon: '🏃' },
+  { id: 'bike', label: 'Bike', icon: '🚴' },
+  { id: 'swim', label: 'Swim', icon: '🏊' },
+  { id: 'hr', label: 'HR', icon: '❤️' },
+  { id: 'lt', label: 'LT', icon: '🔬' },
+  { id: 'race', label: 'Race', icon: '🏁' },
+  { id: 'bio', label: 'Bio', icon: '⚙️' },
+];
+
+// --- Utilities ---
+const p2s = (m, s) => (parseInt(m)||0)*60 + (parseInt(s)||0);
+const s2p = s => { if (!s||s<=0) return '--:--'; const m=Math.floor(s/60); const sc=Math.round(s%60); return m+':'+String(sc).padStart(2,'0'); };
+const fmtTime = t => { if(!t||t<=0) return '--:--:--'; const h=Math.floor(t/3600); const m=Math.floor((t%3600)/60); const s=Math.round(t%60); return h>0 ? h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') : m+':'+String(s).padStart(2,'0'); };
+
+// --- Build UI helpers ---
+function makeInput(label, stateKey, tabKey, placeholder, unit, extraClass='') {
+  const wrap = el('div', {className:'field'});
+  if (label) wrap.appendChild(el('label', {className:'field-label'}, label));
+  const row = el('div', {className:'field-row'});
+  const inp = el('input', {type:'number', className:'input '+extraClass, placeholder, value: tabState[tabKey][stateKey]});
+  inp.addEventListener('input', e => { tabState[tabKey][stateKey] = e.target.value; renderContent(); });
+  row.appendChild(inp);
+  if (unit) row.appendChild(el('span', {className:'unit'}, unit));
+  wrap.appendChild(row);
+  return wrap;
+}
+
+function makePaceInput(label, minKey, secKey, tabKey, unitLabel='/mi') {
+  const wrap = el('div', {className:'field'});
+  wrap.appendChild(el('label', {className:'field-label'}, label));
+  const row = el('div', {className:'field-row'});
+  const minInp = el('input', {type:'number', className:'input pace-input', placeholder:'min', value: tabState[tabKey][minKey]});
+  minInp.addEventListener('input', e => { tabState[tabKey][minKey] = e.target.value; renderContent(); });
+  const secInp = el('input', {type:'number', className:'input pace-input', placeholder:'sec', value: tabState[tabKey][secKey]});
+  secInp.addEventListener('input', e => { tabState[tabKey][secKey] = e.target.value; renderContent(); });
+  row.appendChild(minInp);
+  row.appendChild(el('span', {className:'pace-sep'}, ':'));
+  row.appendChild(secInp);
+  row.appendChild(el('span', {className:'unit'}, unitLabel));
+  wrap.appendChild(row);
+  return wrap;
+}
+
+function makeToggle(options, activeVal, tabKey, stateKey) {
+  const wrap = el('div', {className:'toggle'});
+  options.forEach(opt => {
+    const btn = el('button', {className:'toggle-btn'+(activeVal===opt.value?' active':'')}, opt.label);
+    btn.addEventListener('click', () => { tabState[tabKey][stateKey] = opt.value; renderContent(); });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+function makeZoneTable(zones, unit='') {
+  const table = el('div', {className:'zone-table'});
+  zones.forEach(z => {
+    const row = el('div', {className:'zone-row'});
+    const left = el('div', {style:{display:'flex',alignItems:'center'}});
+    left.appendChild(el('span', {className:'zone-dot', style:{background:z.color}}));
+    left.appendChild(el('span', {className:'zone-name'}, z.name));
+    row.appendChild(left);
+    row.appendChild(el('span', {className:'zone-range'}, z.range + (unit ? ' '+unit : '')));
+    table.appendChild(row);
+  });
+  return table;
+}
+
+// ============================================================
+// TAB RENDERERS
+// ============================================================
+function renderRun() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.run;
+  frag.appendChild(makePaceInput('Threshold Pace (per mile)', 'threshMin', 'threshSec', 'run'));
+  frag.appendChild(makeToggle([{label:'5-Zone',value:'5zone'},{label:'7-Zone',value:'7zone'}], s.system, 'run', 'system'));
+  const tP = p2s(s.threshMin, s.threshSec);
+  if (tP > 0) {
+    frag.appendChild(el('h3', {className:'section-title'}, 'Training Zones'));
+    const zones = s.system === '5zone' ? [
+      {name:'Z1 Recovery',range:s2p(tP*1.29)+' – '+s2p(tP*1.20),color:'#3fb950'},
+      {name:'Z2 Endurance',range:s2p(tP*1.20)+' – '+s2p(tP*1.10),color:'#58a6ff'},
+      {name:'Z3 Tempo',range:s2p(tP*1.10)+' – '+s2p(tP*1.03),color:'#d29922'},
+      {name:'Z4 Threshold',range:s2p(tP*1.03)+' – '+s2p(tP*0.97),color:'#f97316'},
+      {name:'Z5 VO2max',range:s2p(tP*0.97)+' – '+s2p(tP*0.87),color:'#f85149'},
+    ] : [
+      {name:'Z1 Recovery',range:'> '+s2p(tP*1.29),color:'#8b949e'},
+      {name:'Z2 Endurance',range:s2p(tP*1.29)+' – '+s2p(tP*1.15),color:'#3fb950'},
+      {name:'Z3 Tempo',range:s2p(tP*1.15)+' – '+s2p(tP*1.06),color:'#58a6ff'},
+      {name:'Z4 Sub-Threshold',range:s2p(tP*1.06)+' – '+s2p(tP*1.01),color:'#d29922'},
+      {name:'Z5 Threshold',range:s2p(tP*1.01)+' – '+s2p(tP*0.97),color:'#f97316'},
+      {name:'Z6 VO2max',range:s2p(tP*0.97)+' – '+s2p(tP*0.87),color:'#f85149'},
+      {name:'Z7 Speed',range:'< '+s2p(tP*0.87),color:'#bc4aef'},
+    ];
+    frag.appendChild(makeZoneTable(zones));
+  }
+  return frag;
+}
+
+function renderBike() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.bike;
+  frag.appendChild(makeInput('Functional Threshold Power (FTP)', 'ftp', 'bike', 'e.g. 250', 'watts'));
+  frag.appendChild(makeToggle([{label:'Coggan 7-Zone',value:'coggan'},{label:'Polarized 3-Zone',value:'polarized'}], s.system, 'bike', 'system'));
+  const f = parseInt(s.ftp)||0;
+  if (f > 0) {
+    frag.appendChild(el('h3', {className:'section-title'}, 'Power Zones'));
+    const zones = s.system === 'coggan' ? [
+      {name:'Z1 Active Recovery',range:'< '+Math.round(f*0.55),color:'#8b949e'},
+      {name:'Z2 Endurance',range:Math.round(f*0.55)+' – '+Math.round(f*0.75),color:'#3fb950'},
+      {name:'Z3 Tempo',range:Math.round(f*0.76)+' – '+Math.round(f*0.90),color:'#58a6ff'},
+      {name:'Z4 Lactate Threshold',range:Math.round(f*0.91)+' – '+Math.round(f*1.05),color:'#d29922'},
+      {name:'Z5 VO2max',range:Math.round(f*1.06)+' – '+Math.round(f*1.20),color:'#f97316'},
+      {name:'Z6 Anaerobic',range:Math.round(f*1.21)+' – '+Math.round(f*1.50),color:'#f85149'},
+      {name:'Z7 Neuromuscular',range:'> '+Math.round(f*1.50),color:'#bc4aef'},
+    ] : [
+      {name:'Low Intensity',range:'< '+Math.round(f*0.80),color:'#3fb950'},
+      {name:'Threshold Zone',range:Math.round(f*0.80)+' – '+Math.round(f*1.05),color:'#d29922'},
+      {name:'High Intensity',range:'> '+Math.round(f*1.05),color:'#f85149'},
+    ];
+    frag.appendChild(makeZoneTable(zones, 'W'));
+  }
+  return frag;
+}
+
+function renderSwim() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.swim;
+  frag.appendChild(makeToggle([{label:'100yd/m T-Pace',value:'100'},{label:'200yd/m T-Pace',value:'200'}], s.dist, 'swim', 'dist'));
+  frag.appendChild(makePaceInput('T-Pace ('+s.dist+'yd/m)', 'tMin', 'tSec', 'swim'));
+  const tP = p2s(s.tMin, s.tSec);
+  const per100 = s.dist==='100' ? tP : tP/2;
+  if (per100 > 0) {
+    const css = el('div', {style:{textAlign:'center',padding:'12px',background:'rgba(249,115,22,0.15)',borderRadius:'8px',marginBottom:'8px'}});
+    css.appendChild(el('span', {style:{fontSize:'11px',color:'#8b949e',textTransform:'uppercase'}}, 'CSS per 100'));
+    css.appendChild(el('div', {style:{fontSize:'28px',fontWeight:'700',color:'#f97316',fontFamily:'monospace'}}, s2p(per100)));
+    frag.appendChild(css);
+    frag.appendChild(el('h3', {className:'section-title'}, 'Swim Zones (per 100)'));
+    frag.appendChild(makeZoneTable([
+      {name:'Z1 Recovery',range:s2p(per100*1.20)+' – '+s2p(per100*1.12),color:'#3fb950'},
+      {name:'Z2 Endurance',range:s2p(per100*1.12)+' – '+s2p(per100*1.06),color:'#58a6ff'},
+      {name:'Z3 Tempo',range:s2p(per100*1.06)+' – '+s2p(per100*1.02),color:'#d29922'},
+      {name:'Z4 Threshold',range:s2p(per100*1.02)+' – '+s2p(per100*0.98),color:'#f97316'},
+      {name:'Z5 VO2max',range:s2p(per100*0.98)+' – '+s2p(per100*0.90),color:'#f85149'},
+    ]));
+  }
+  return frag;
+}
+
+function renderHR() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.hr;
+  frag.appendChild(makeToggle([{label:'LTHR',value:'lthr'},{label:'Max HR',value:'max'},{label:'Age-Based',value:'age'}], s.method, 'hr', 'method'));
+  if (s.method==='age') frag.appendChild(makeInput('Age', 'age', 'hr', 'e.g. 45', 'years'));
+  else frag.appendChild(makeInput(s.method==='lthr'?'Lactate Threshold HR':'Max Heart Rate', 'hr', 'hr', 'e.g. 165', 'bpm'));
+  const hrV = parseInt(s.hr)||0;
+  const maxHR = s.method==='max' ? hrV : s.method==='age' ? (220-(parseInt(s.age)||0)) : 0;
+  const lthr = s.method==='lthr' ? hrV : 0;
+  if (s.method==='age' && maxHR>0) {
+    const note = el('div', {className:'note note-glow', style:{marginBottom:'8px',fontSize:'12px',textAlign:'center'}});
+    note.innerHTML = 'Estimated Max HR: <strong style="color:#f97316">'+maxHR+' bpm</strong> (220 - age)';
+    frag.appendChild(note);
+  }
+  const zones = s.method==='lthr' ? (lthr>0 ? [
+    {name:'Z1 Recovery',range:'< '+Math.round(lthr*0.85),color:'#8b949e'},
+    {name:'Z2 Endurance',range:Math.round(lthr*0.85)+' – '+Math.round(lthr*0.89),color:'#3fb950'},
+    {name:'Z3 Tempo',range:Math.round(lthr*0.90)+' – '+Math.round(lthr*0.94),color:'#58a6ff'},
+    {name:'Z4 Sub-Threshold',range:Math.round(lthr*0.95)+' – '+Math.round(lthr*0.99),color:'#d29922'},
+    {name:'Z5a Threshold',range:Math.round(lthr*1.00)+' – '+Math.round(lthr*1.02),color:'#f97316'},
+    {name:'Z5b VO2max',range:Math.round(lthr*1.03)+' – '+Math.round(lthr*1.06),color:'#f85149'},
+    {name:'Z5c Anaerobic',range:'> '+Math.round(lthr*1.06),color:'#bc4aef'},
+  ] : []) : (maxHR>0 ? [
+    {name:'Z1 Recovery',range:Math.round(maxHR*0.50)+' – '+Math.round(maxHR*0.60),color:'#8b949e'},
+    {name:'Z2 Endurance',range:Math.round(maxHR*0.60)+' – '+Math.round(maxHR*0.70),color:'#3fb950'},
+    {name:'Z3 Tempo',range:Math.round(maxHR*0.70)+' – '+Math.round(maxHR*0.80),color:'#58a6ff'},
+    {name:'Z4 Threshold',range:Math.round(maxHR*0.80)+' – '+Math.round(maxHR*0.90),color:'#f97316'},
+    {name:'Z5 VO2max',range:Math.round(maxHR*0.90)+' – '+maxHR,color:'#f85149'},
+  ] : []);
+  if (zones.length) {
+    frag.appendChild(el('h3', {className:'section-title'}, 'Heart Rate Zones'));
+    frag.appendChild(makeZoneTable(zones, 'bpm'));
+  }
+  return frag;
+}
+
+function renderLT() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.lt;
+  frag.appendChild(makeToggle([{label:'30-Min Test',value:'field'},{label:'20-Min Test',value:'20min'}], s.testType, 'lt', 'testType'));
+  const noteText = s.testType==='field'
+    ? 'Run 30 minutes at max sustainable effort. Avg pace = threshold pace. Last 20 min avg HR ≈ LTHR.'
+    : 'Run 20 minutes all-out. Threshold pace ≈ avg pace × 1.05. LTHR ≈ avg HR × 0.95.';
+  frag.appendChild(el('div', {className:'note note-dark', style:{marginBottom:'12px'}}, noteText));
+  if (s.testType==='field') frag.appendChild(makePaceInput('Avg Pace (30-min test)', 't30Min', 't30Sec', 'lt'));
+  else frag.appendChild(makePaceInput('Avg Pace (20-min test)', 't20Min', 't20Sec', 'lt'));
+  frag.appendChild(makeInput('Avg HR (last 20 min or full test)', 'avgHR', 'lt', 'e.g. 172', 'bpm'));
+
+  const t30p = p2s(s.t30Min,s.t30Sec); const t20p = p2s(s.t20Min,s.t20Sec); const hrV = parseInt(s.avgHR)||0;
+  const ltPace = s.testType==='field' ? t30p : Math.round(t20p*1.05);
+  const lthr = s.testType==='field' ? hrV : Math.round(hrV*0.95);
+  const hasR = s.testType==='field' ? (t30p>0&&hrV>0) : (t20p>0&&hrV>0);
+  if (hasR) {
+    const grid = el('div', {className:'grid-2', style:{marginTop:'16px'}});
+    const c1 = el('div', {className:'stat-card stat-orange'});
+    c1.appendChild(el('div', {className:'stat-label'}, 'Threshold Pace'));
+    c1.appendChild(el('div', {className:'stat-value'}, s2p(ltPace)));
+    c1.appendChild(el('div', {className:'stat-unit'}, '/mile'));
+    grid.appendChild(c1);
+    const c2 = el('div', {className:'stat-card stat-teal'});
+    c2.appendChild(el('div', {className:'stat-label'}, 'LTHR'));
+    c2.appendChild(el('div', {className:'stat-value'}, ''+lthr));
+    c2.appendChild(el('div', {className:'stat-unit'}, 'bpm'));
+    grid.appendChild(c2);
+    frag.appendChild(grid);
+  }
+  return frag;
+}
+
+function renderRace() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.race;
+  const dists = {'1mi':1609.34,'5k':5000,'10k':10000,'15k':15000,'half':21097.5,'marathon':42195,'50k':50000};
+  const labels = {'1mi':'1 Mile','5k':'5K','10k':'10K','15k':'15K','half':'Half','marathon':'Marathon','50k':'50K'};
+
+  frag.appendChild(el('label', {className:'field-label'}, 'Known Race Distance'));
+  const pills = el('div', {className:'pill-group'});
+  Object.keys(dists).forEach(d => {
+    const btn = el('button', {className:'pill'+(s.dist===d?' active':'')}, labels[d]);
+    btn.addEventListener('click', () => { tabState.race.dist=d; renderContent(); });
+    pills.appendChild(btn);
+  });
+  frag.appendChild(pills);
+
+  frag.appendChild(el('label', {className:'field-label'}, 'Finish Time'));
+  const row = el('div', {className:'time-row'});
+  ['hours','mins','secs'].forEach((k,i) => {
+    if (i>0) row.appendChild(el('span', {style:{color:'#8b949e',alignSelf:'center'}}, ':'));
+    const inp = el('input', {type:'number', className:'input time-input', placeholder:['hrs','min','sec'][i], value:s[k]});
+    inp.addEventListener('input', e => { tabState.race[k]=e.target.value; renderContent(); });
+    row.appendChild(inp);
+  });
+  frag.appendChild(row);
+
+  const totalSec = (parseInt(s.hours)||0)*3600 + (parseInt(s.mins)||0)*60 + (parseInt(s.secs)||0);
+  if (totalSec > 0) {
+    frag.appendChild(el('h3', {className:'section-title'}, 'Predicted Times (Riegel)'));
+    const table = el('div', {className:'pred-table'});
+    Object.keys(dists).filter(d=>d!==s.dist).forEach(d => {
+      const predicted = totalSec * Math.pow(dists[d]/dists[s.dist], 1.06);
+      const pace = predicted / (dists[d]/1609.34);
+      const row = el('div', {className:'pred-row'});
+      row.appendChild(el('span', {className:'pred-name'}, labels[d]));
+      const right = el('div', {style:{textAlign:'right'}});
+      right.appendChild(el('div', {className:'pred-time'}, fmtTime(predicted)));
+      right.appendChild(el('div', {className:'pred-pace'}, s2p(pace)+' /mi'));
+      row.appendChild(right);
+      table.appendChild(row);
+    });
+    frag.appendChild(table);
+  }
+  return frag;
+}
+
+function renderBio() {
+  const frag = document.createDocumentFragment();
+  const s = tabState.bio;
+  frag.appendChild(makeToggle([{label:'Inches',value:'in'},{label:'Centimeters',value:'cm'}], s.heightUnit, 'bio', 'heightUnit'));
+  frag.appendChild(makeInput('Height', 'height', 'bio', s.heightUnit==='in'?'e.g. 70':'e.g. 178', s.heightUnit));
+  frag.appendChild(makeInput('Stride Length', 'strideLen', 'bio', s.heightUnit==='in'?'e.g. 50':'e.g. 127', s.heightUnit));
+  frag.appendChild(makeInput('Cadence (steps/min)', 'cadence', 'bio', 'e.g. 180', 'spm'));
+  frag.appendChild(makeInput('Ground Contact Time', 'gct', 'bio', 'e.g. 235', 'ms'));
+  frag.appendChild(makeInput('Flight Time', 'flightTime', 'bio', 'e.g. 100', 'ms'));
+
+  const hCm = s.heightUnit==='in' ? (parseFloat(s.height)||0)*2.54 : (parseFloat(s.height)||0);
+  const slM = (parseFloat(s.strideLen)||0) * (s.heightUnit==='in' ? 0.0254 : 0.01);
+  const cad = parseInt(s.cadence)||0;
+  const gctV = parseInt(s.gct)||0;
+  const flV = parseInt(s.flightTime)||0;
+
+  const slr = hCm>0&&slM>0 ? (slM/(hCm/100)).toFixed(2) : null;
+  const speed = slM>0&&cad>0 ? ((slM*cad)/60).toFixed(2) : null;
+  const pace = speed>0 ? s2p(1609.34/speed) : null;
+  const total = gctV>0&&flV>0 ? gctV+flV : null;
+  const duty = gctV>0&&total ? ((gctV/total)*100).toFixed(1) : null;
+  const flRatio = flV>0&&total ? ((flV/total)*100).toFixed(1) : null;
+  const vOsc = flV>0 ? (0.5*9.81*Math.pow(flV/1000,2)*100).toFixed(1) : null;
+  const vRatio = vOsc&&slM>0 ? ((vOsc/100/slM)*100).toFixed(1) : null;
+
+  if (slr||speed||duty) {
+    frag.appendChild(el('h3', {className:'section-title'}, 'Biomechanics Analysis'));
+    const grid = el('div', {className:'grid-2'});
+    const addMetric = (label,val,unit,status) => {
+      const cls = status==='good'?'metric-good':status==='warn'?'metric-warn':'metric-default';
+      const card = el('div', {className:'metric-card '+cls});
+      card.appendChild(el('div', {className:'metric-label'}, label));
+      card.appendChild(el('div', {className:'metric-value'}, val||'—'));
+      if(unit) card.appendChild(el('div', {className:'metric-unit'}, unit));
+      grid.appendChild(card);
+    };
+    const slrSt = slr ? (parseFloat(slr)>=1.0&&parseFloat(slr)<=1.3?'good':'warn') : null;
+    const dutySt = duty ? (parseFloat(duty)<50?'good':'warn') : null;
+    const vrSt = vRatio ? (parseFloat(vRatio)<8?'good':parseFloat(vRatio)<10?'warn':'warn') : null;
+
+    addMetric('Stride:Height', slr, '', slrSt);
+    addMetric('Cadence', cad||null, 'spm', null);
+    if(speed) addMetric('Speed', speed, 'm/s', null);
+    if(pace) addMetric('Est. Pace', pace, '/mile', null);
+    if(duty) addMetric('Duty Cycle', duty+'%', '', dutySt);
+    if(flRatio) addMetric('Flight Ratio', flRatio+'%', '', null);
+    if(vOsc) addMetric('Vert Oscillation', vOsc, 'cm', null);
+    if(vRatio) addMetric('Vert Ratio', vRatio+'%', '', vrSt);
+    frag.appendChild(grid);
+
+    const guide = el('div', {className:'note note-dark', style:{marginTop:'12px',fontSize:'11px',lineHeight:'1.6'}});
+    guide.innerHTML = '<strong style="color:#e6edf3">Guide:</strong> Stride:height ratio typically 1.0–1.3. Duty cycle &lt;50% indicates flight-dominant (efficient). Vertical ratio &lt;8% is elite-level efficiency.';
+    frag.appendChild(guide);
+  }
+  return frag;
+}
+
+// ============================================================
+// RENDER ENGINE
+// ============================================================
+const renderers = { run:renderRun, bike:renderBike, swim:renderSwim, hr:renderHR, lt:renderLT, race:renderRace, bio:renderBio };
+
+function renderContent() {
+  const content = $('.content');
+  content.innerHTML = '';
+  content.appendChild(renderers[state.tab]());
+}
+
+function renderTabs() {
+  $$('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === state.tab);
+  });
+}
+
+function render() {
+  const app = $('#app');
+  app.innerHTML = '';
+  const main = el('div', {className:'app'});
+
+  // Header
+  const header = el('div', {className:'header'});
+  header.appendChild(el('div', {className:'header-brand'}, 'Vanguard Endurance'));
+  header.appendChild(el('div', {className:'header-title'}, 'Training Calculator'));
+  main.appendChild(header);
+
+  // Tabs
+  const nav = el('div', {className:'tab-nav'});
+  TABS.forEach(t => {
+    const btn = el('button', {className:'tab-btn'+(state.tab===t.id?' active':'')});
+    btn.dataset.tab = t.id;
+    btn.appendChild(el('span', {className:'icon'}, t.icon));
+    btn.appendChild(el('span', {className:'label'}, t.label));
+    btn.addEventListener('click', () => { state.tab=t.id; renderTabs(); renderContent(); });
+    nav.appendChild(btn);
+  });
+  main.appendChild(nav);
+
+  // Content
+  main.appendChild(el('div', {className:'content'}));
+
+  // Footer
+  main.appendChild(el('div', {className:'footer'}, '© Vanguard Endurance · Built for athletes, by athletes'));
+
+  app.appendChild(main);
+  renderContent();
+}
+
+render();
+</script>
+</body>
+</html>
